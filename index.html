@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quizly — Learn by testing what you know</title>
+  <meta name="description" content="Quizly is a modern knowledge platform with timed quizzes, streak bonuses, achievements, and performance analytics." />
+
+  <!-- Typography: Plus Jakarta Sans (display), Inter (body), JetBrains Mono (data) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Confetti canvas (high-score celebration) -->
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <!-- Floating combo / bonus feedback layer -->
+  <div id="floatLayer" class="float-layer" aria-hidden="true"></div>
+
+  <!-- ============================ TOP BAR ============================ -->
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Quizly home">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+      </span>
+      <span class="brand__text">Quizly</span>
+    </a>
+
+    <div class="topbar__controls">
+      <button id="helpBtn" class="icon-btn" type="button" title="Keyboard shortcuts">
+        <span aria-hidden="true">⌘</span><span class="icon-btn__label">Shortcuts</span>
+      </button>
+      <button id="soundToggle" class="icon-btn" type="button" aria-pressed="true" title="Toggle sound">
+        <span class="icon-btn__on" aria-hidden="true">🔊</span>
+        <span class="icon-btn__off" aria-hidden="true">🔇</span>
+        <span class="icon-btn__label">Sound</span>
+      </button>
+      <button id="themeToggle" class="icon-btn" type="button" title="Light / dark mode">
+        <span class="icon-btn__on" aria-hidden="true">☀️</span>
+        <span class="icon-btn__off" aria-hidden="true">🌙</span>
+        <span class="icon-btn__label">Theme</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+
+    <!-- ========================= LANDING ========================= -->
+    <section id="screen-landing" class="screen screen--active" aria-labelledby="landing-title">
+      <div class="hero">
+        <span class="badge-tag">Knowledge platform</span>
+        <h1 id="landing-title" class="hero__title">Test what you know.<br>Learn what you don't.</h1>
+        <p class="hero__lede">Timed questions, streak bonuses, achievements, and a performance
+          dashboard that shows exactly where you stand.</p>
+      </div>
+
+      <div class="card setup">
+        <div class="field">
+          <label class="field__label" for="playerName">Your name</label>
+          <input id="playerName" class="input" type="text" maxlength="22"
+                 placeholder="e.g. Maya Patel" autocomplete="off" />
+          <p id="nameError" class="field__error" role="alert"></p>
+        </div>
+
+        <div class="field">
+          <span class="field__label">Choose a category</span>
+          <div id="categoryGroup" class="option-cards" role="radiogroup" aria-label="Category">
+            <button class="option-card" role="radio" data-category="web" aria-checked="true">
+              <span class="option-card__icon" data-icon="web"></span>
+              <span class="option-card__name">Web Development</span>
+            </button>
+            <button class="option-card" role="radio" data-category="javascript" aria-checked="false">
+              <span class="option-card__icon" data-icon="javascript"></span>
+              <span class="option-card__name">JavaScript</span>
+            </button>
+            <button class="option-card" role="radio" data-category="cs" aria-checked="false">
+              <span class="option-card__icon" data-icon="cs"></span>
+              <span class="option-card__name">Computer Science</span>
+            </button>
+            <button class="option-card" role="radio" data-category="general" aria-checked="false">
+              <span class="option-card__icon" data-icon="general"></span>
+              <span class="option-card__name">General Knowledge</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field__label">Difficulty</span>
+          <div id="difficultyGroup" class="segmented" role="radiogroup" aria-label="Difficulty">
+            <button class="segmented__btn" role="radio" data-difficulty="easy" aria-checked="true">
+              Easy <span class="segmented__hint">30s</span>
+            </button>
+            <button class="segmented__btn" role="radio" data-difficulty="medium" aria-checked="false">
+              Medium <span class="segmented__hint">25s</span>
+            </button>
+            <button class="segmented__btn" role="radio" data-difficulty="hard" aria-checked="false">
+              Hard <span class="segmented__hint">20s</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setup__actions">
+          <button id="startBtn" class="btn btn--primary btn--lg" type="button">Start quiz →</button>
+          <button id="viewLeaderboardBtn" class="btn btn--ghost btn--lg" type="button">Leaderboard</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================= QUIZ ========================= -->
+    <section id="screen-quiz" class="screen" aria-labelledby="question-text" hidden>
+      <div class="quiz-head">
+        <div class="quiz-head__meta">
+          <span id="quizCategory" class="pill">Web Development</span>
+          <span id="quizDifficulty" class="pill pill--accent">Easy</span>
+          <span id="streakPill" class="pill pill--streak" hidden>🔥 <span id="streakCount">2</span></span>
+        </div>
+
+        <div class="timer" id="timer">
+          <svg viewBox="0 0 80 80" width="56" height="56" aria-hidden="true">
+            <circle class="timer__track" cx="40" cy="40" r="34" />
+            <circle class="timer__progress" id="timerProgress" cx="40" cy="40" r="34" />
+          </svg>
+          <span class="timer__value" id="timerValue">30</span>
+        </div>
+      </div>
+
+      <div class="progress" aria-hidden="true"><div class="progress__bar" id="progressBar"></div></div>
+      <p class="progress__label">
+        <span>Question <b id="questionNumber">1</b> of <span id="questionTotal">5</span></span>
+        <span class="progress__score">Score <b id="liveScore">0</b></span>
+      </p>
+
+      <div class="card question-card" id="questionCard">
+        <h2 id="question-text" class="question">Question goes here</h2>
+        <ul id="options" class="options" role="list"></ul>
+        <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="quiz-nav">
+        <button id="prevBtn" class="btn btn--ghost" type="button">← Previous</button>
+        <span class="kbd-hint">Keys <kbd>1</kbd>–<kbd>4</kbd> answer · <kbd>Enter</kbd> next · <kbd>⌫</kbd> back</span>
+        <button id="nextBtn" class="btn btn--primary" type="button">Next →</button>
+      </div>
+    </section>
+
+    <!-- ========================= RESULTS ========================= -->
+    <section id="screen-results" class="screen" aria-labelledby="results-title" hidden>
+      <div class="results-head">
+        <span class="badge-tag" id="resultsMessage">Great job!</span>
+        <h2 id="results-title"><span id="resultsName">Player</span>, here's your performance.</h2>
+      </div>
+
+      <!-- Hero score ring -->
+      <div class="card results-hero">
+        <div class="score-ring" id="scoreRing">
+          <svg viewBox="0 0 180 180" width="170" height="170" aria-hidden="true">
+            <circle class="score-ring__track" cx="90" cy="90" r="76" />
+            <circle class="score-ring__fill" id="scoreRingFill" cx="90" cy="90" r="76" />
+          </svg>
+          <div class="score-ring__center">
+            <span class="score-ring__pct" id="resultsPercent">0%</span>
+            <span class="score-ring__sub">accuracy</span>
+          </div>
+        </div>
+        <div class="results-hero__side">
+          <p class="results-hero__line"><b id="heroScore">0</b> points scored</p>
+          <p class="results-hero__line"><b id="heroStreak">0</b> longest streak 🔥</p>
+          <p class="results-hero__sub" id="heroSummary">5 questions · Easy · Web Development</p>
+        </div>
+      </div>
+
+      <!-- Advanced statistics -->
+      <h3 class="section-title">Session statistics</h3>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-card__icon" data-icon="target"></span>
+          <span class="stat-card__value" id="statAccuracy">0%</span>
+          <span class="stat-card__label">Accuracy</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__icon" data-icon="clock"></span>
+          <span class="stat-card__value" id="statTime">0s</span>
+          <span class="stat-card__label">Time taken</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__icon" data-icon="layers"></span>
+          <span class="stat-card__value" id="statCategory">—</span>
+          <span class="stat-card__label">Category</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__icon" data-icon="gauge"></span>
+          <span class="stat-card__value" id="statDifficulty">—</span>
+          <span class="stat-card__label">Difficulty</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__icon" data-icon="star"></span>
+          <span class="stat-card__value" id="statScore">0</span>
+          <span class="stat-card__label">Final score</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__icon stat-card__icon--ok" data-icon="check"></span>
+          <span class="stat-card__value stat-card__value--ok" id="statCorrect">0</span>
+          <span class="stat-card__label">Correct</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__icon stat-card__icon--bad" data-icon="x"></span>
+          <span class="stat-card__value stat-card__value--bad" id="statWrong">0</span>
+          <span class="stat-card__label">Wrong</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__icon" data-icon="flame"></span>
+          <span class="stat-card__value" id="statStreak">0</span>
+          <span class="stat-card__label">Best streak</span>
+        </div>
+      </div>
+
+      <!-- Achievements -->
+      <h3 class="section-title">Achievements</h3>
+      <div id="badgeGrid" class="badge-grid"></div>
+
+      <!-- Analytics dashboard -->
+      <h3 class="section-title">Performance insights</h3>
+      <div class="analytics-grid">
+        <div class="analytics-card analytics-card--up">
+          <span class="analytics-card__label">Strongest category</span>
+          <span class="analytics-card__value" id="anStrong">—</span>
+        </div>
+        <div class="analytics-card analytics-card--down">
+          <span class="analytics-card__label">Weakest category</span>
+          <span class="analytics-card__value" id="anWeak">—</span>
+        </div>
+        <div class="analytics-card">
+          <span class="analytics-card__label">Avg response time</span>
+          <span class="analytics-card__value" id="anAvgTime">—</span>
+        </div>
+        <div class="analytics-card">
+          <span class="analytics-card__label">Highest streak</span>
+          <span class="analytics-card__value" id="anStreak">—</span>
+        </div>
+      </div>
+
+      <div class="results__actions">
+        <button id="reviewBtn" class="btn btn--primary" type="button">Review answers</button>
+        <button id="leaderboardFromResultsBtn" class="btn btn--ghost" type="button">Leaderboard</button>
+        <button id="restartBtn" class="btn btn--ghost" type="button">Play again <kbd>R</kbd></button>
+      </div>
+    </section>
+
+    <!-- ========================= REVIEW ========================= -->
+    <section id="screen-review" class="screen" aria-labelledby="review-title" hidden>
+      <div class="screen-head">
+        <h2 id="review-title" class="screen-head__title">Answer review</h2>
+        <button id="reviewBackBtn" class="btn btn--ghost" type="button">← Back</button>
+      </div>
+      <div id="reviewList" class="review-list"></div>
+    </section>
+
+    <!-- ========================= LEADERBOARD ========================= -->
+    <section id="screen-leaderboard" class="screen" aria-labelledby="leaderboard-title" hidden>
+      <div class="screen-head">
+        <h2 id="leaderboard-title" class="screen-head__title">Leaderboard</h2>
+        <button id="leaderboardBackBtn" class="btn btn--ghost" type="button">← Back</button>
+      </div>
+      <div class="card card--flush">
+        <div class="lb-head">
+          <span>#</span><span>Player</span><span class="lb-head__acc">Accuracy</span><span class="lb-head__score">Score</span>
+        </div>
+        <ol id="leaderboardList" class="leaderboard"></ol>
+        <p id="leaderboardEmpty" class="leaderboard__empty" hidden>No scores yet — finish a quiz to claim the top spot.</p>
+      </div>
+      <button id="clearScoresBtn" class="btn btn--ghost btn--small" type="button">Clear scores</button>
+    </section>
+  </main>
+
+  <!-- ===================== SHORTCUTS MODAL ===================== -->
+  <div id="shortcutsModal" class="modal" hidden>
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal__head">
+        <h3 id="modal-title">Keyboard shortcuts</h3>
+        <button class="icon-btn icon-btn--round" data-close-modal aria-label="Close">✕</button>
+      </div>
+      <ul class="shortcut-list">
+        <li><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span> Select answer A–D</li>
+        <li><span><kbd>Enter</kbd></span> Next question</li>
+        <li><span><kbd>⌫</kbd> Backspace</span> Previous question</li>
+        <li><span><kbd>R</kbd></span> Restart (on results)</li>
+        <li><span><kbd>Esc</kbd></span> Close this panel</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer class="site-foot">Quizly · built with vanilla HTML, CSS &amp; JavaScript</footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
